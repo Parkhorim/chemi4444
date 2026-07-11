@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>고1 통합과학 화학원소 주기율표 시뮬레이터</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* 보어 원자 모형 전자 공전 애니메이션 */
+    @keyframes orbit-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .electron-orbit {
+      animation: orbit-spin var(--orbit-speed, 20s) linear infinite;
+    }
+    
+    /* 가상 실험실 비커 물 거품/연기 애니메이션 */
+    @keyframes float-up {
+      0% { transform: translateY(100%) scale(0.5); opacity: 0; }
+      50% { opacity: 0.8; }
+      100% { transform: translateY(-20px) scale(1.2); opacity: 0; }
+    }
+    .bubble {
+      animation: float-up var(--bubble-duration, 1s) ease-in infinite;
+    }
+    
+    @keyframes smoke-fade {
+      0% { transform: translateY(0) scale(0.8); opacity: 0; }
+      20% { opacity: 0.4; }
+      100% { transform: translateY(-80px) scale(2); opacity: 0; }
+    }
+    .smoke-particle {
+      animation: smoke-fade 1.5s ease-out infinite;
+    }
+
+    /* 페이드인 효과 */
+    .animate-fade-in {
+      animation: fadeIn 0.3s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans">
+
+  <!-- HEADER -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50 px-4 py-3">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+      <div class="flex items-center gap-3">
+        <div class="p-2.5 bg-gradient-to-tr from-indigo-500 to-rose-500 rounded-xl text-white shadow-lg shadow-indigo-500/20">
+          <i data-lucide="beaker" class="w-6 h-6 animate-pulse"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-black bg-gradient-to-r from-white via-slate-200 to-indigo-400 bg-clip-text text-transparent tracking-tight">
+            통합과학 주기율표 시뮬레이터
+          </h1>
+          <p class="text-xs text-slate-400 font-medium">고1 화학원소 마스터 프로젝트</p>
+        </div>
+      </div>
+
+      <!-- TAB NAVIGATION -->
+      <nav class="flex bg-slate-950 p-1 rounded-xl border border-slate-800 w-full md:w-auto">
+        <button id="tab-btn-periodic" onclick="switchTab('periodic-table')" class="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all duration-200 bg-indigo-600 text-white shadow-md">
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+          주기율표 탐색
+        </button>
+        <button id="tab-btn-lab" onclick="switchTab('virtual-lab')" class="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all duration-200 text-slate-400 hover:text-slate-200 hover:bg-slate-900">
+          <i data-lucide="beaker" class="w-4 h-4"></i>
+          알칼리 실험실
+        </button>
+        <button id="tab-btn-quiz" onclick="switchTab('quiz')" class="flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all duration-200 text-slate-400 hover:text-slate-200 hover:bg-slate-900">
+          <i data-lucide="award" class="w-4 h-4"></i>
+          자가 진단 퀴즈
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 flex flex-col gap-6">
+
+    <!-- ========================================================================= -->
+    <!-- TAB 1: PERIODIC TABLE EXPLORATION -->
+    <!-- ========================================================================= -->
+    <section id="tab-periodic-table" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start animate-fade-in">
+      
+      <!-- Left/Middle: Periodic Grid & Information -->
+      <div class="lg:col-span-8 flex flex-col gap-4">
+        
+        <!-- Filter and Highlights Section -->
+        <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 flex flex-col md:flex-row gap-4 items-center justify-between">
+          <div class="relative w-full md:w-72">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-500">
+              <i data-lucide="search" class="w-4 h-4"></i>
+            </span>
+            <input
+              id="search-input"
+              type="text"
+              placeholder="이름, 기호, 번호로 검색..."
+              oninput="handleSearch(this.value)"
+              class="w-full bg-slate-950 text-slate-100 placeholder-slate-500 text-sm pl-10 pr-10 py-2 rounded-lg border border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+            />
+            <button 
+              id="search-clear-btn"
+              onclick="clearSearch()" 
+              class="hidden absolute inset-y-0 right-0 flex items-center pr-3 text-slate-500 hover:text-slate-300"
+            >
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 justify-end w-full md:w-auto">
+            <span class="text-xs text-slate-500 font-bold self-center mr-2">주요 분류 하이라이트:</span>
+            <button
+              id="hl-btn-alkali"
+              onclick="toggleHighlight('alkali')"
+              class="px-2.5 py-1 text-xs font-semibold rounded-md border transition-all bg-slate-950 text-slate-400 border-slate-800 hover:border-slate-700"
+            >
+              알칼리 금속 (1족)
+            </button>
+            <button
+              id="hl-btn-halogen"
+              onclick="toggleHighlight('halogen')"
+              class="px-2.5 py-1 text-xs font-semibold rounded-md border transition-all bg-slate-950 text-slate-400 border-slate-800 hover:border-slate-700"
+            >
+              할로겐 (17족)
+            </button>
+            <button
+              id="hl-btn-noble"
+              onclick="toggleHighlight('noble')"
+              class="px-2.5 py-1 text-xs font-semibold rounded-md border transition-all bg-slate-950 text-slate-400 border-slate-800 hover:border-slate-700"
+            >
+              비활성 기체 (18족)
+            </button>
+          </div>
+        </div>
+
+        <!-- Periodic Table Grid Container -->
+        <div class="bg-slate-900 p-5 rounded-2xl border border-slate-800 overflow-x-auto shadow-2xl">
+          
+          <!-- Grid header labels (1 to 18 Groups) -->
+          <div 
+            id="grid-header-labels" 
+            class="min-w-[640px] grid gap-1 mb-2 text-center text-[10px] font-black text-slate-600"
+            style="grid-template-columns: repeat(18, minmax(0, 1fr));"
+          >
+            <!-- Generated dynamically via JS -->
+          </div>
+
+          <!-- Interactive Grid Core -->
+          <div 
+            id="periodic-grid" 
+            class="min-w-[640px] grid gap-1.5 relative"
+            style="grid-template-columns: repeat(18, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(0, 1fr));"
+          >
+            <!-- Generated dynamically via JS -->
+          </div>
+
+          <!-- Period Labels below -->
+          <div class="mt-3 flex justify-between text-[11px] text-slate-500 font-bold border-t border-slate-800/60 pt-2 px-1">
+            <div>1주기: 수소, 헬륨 (껍질 1개)</div>
+            <div>2주기: 리튬~네온 (껍질 2개)</div>
+            <div>3주기: 나트륨~아르곤 (껍질 3개)</div>
+            <div>4주기: 칼륨, 칼슘 (껍질 4개)</div>
+          </div>
+
+        </div>
+
+        <!-- Informative Trend Map -->
+        <div class="bg-gradient-to-r from-slate-900 to-indigo-950 p-4 rounded-xl border border-slate-800 shadow-md">
+          <h3 class="text-xs font-black text-indigo-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+            <i data-lucide="trending-up" class="w-4 h-4"></i> 고1 시험 핵심! 주기적 성질 핵심 암기 팁
+          </h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-slate-300">
+            <div class="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/50">
+              <span class="text-rose-400 font-bold block mb-1">🔴 알칼리 금속 (Group 1)</span>
+              <p class="leading-relaxed">
+                원자 번호가 <strong class="text-white">클수록</strong>(아래로 갈수록) 전자 껍질 수가 많아져 전자를 잃기 쉬우므로, <span class="text-rose-400 font-bold">반응성이 더 격렬해집니다.</span> (Li &lt; Na &lt; K)
+              </p>
+            </div>
+            <div class="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/50">
+              <span class="text-indigo-400 font-bold block mb-1">🟣 할로겐 원소 (Group 17)</span>
+              <p class="leading-relaxed">
+                원자 번호가 <strong class="text-white">작을수록</strong>(위로 갈수록) 핵의 전하가 가까운 전자를 끌어당기기 쉬우므로, <span class="text-indigo-400 font-bold">반응성이 더 격렬해집니다.</span> (F &gt; Cl &gt; Br &gt; I)
+              </p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right: Bohr Model & Selected Element Info -->
+      <div class="lg:col-span-4 flex flex-col gap-6">
+        
+        <!-- Element Detail Panel -->
+        <div id="element-detail-card" class="bg-slate-900 p-5 rounded-2xl border border-indigo-950 shadow-xl flex flex-col gap-5">
+          <!-- Dynamic details filled by JS -->
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 2: VIRTUAL LABORATORY (ALKALI METALS) -->
+    <!-- ========================================================================= -->
+    <section id="tab-virtual-lab" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch animate-fade-in">
+      <!-- Control & Theory Section -->
+      <div class="lg:col-span-4 flex flex-col gap-6">
+        
+        <div class="bg-slate-900 p-5 rounded-2xl border border-slate-800 shadow-xl flex flex-col justify-between h-full">
+          <div>
+            <div class="flex items-center gap-2 mb-3">
+              <span class="p-1.5 bg-rose-500/20 text-rose-400 rounded-lg">
+                <i data-lucide="beaker" class="w-4.5 h-4.5"></i>
+              </span>
+              <h2 class="text-lg font-bold text-white">알칼리 금속 물 반응 실험</h2>
+            </div>
+
+            <p class="text-xs text-slate-400 leading-relaxed mb-4">
+              알칼리 금속(Li, Na, K)을 물에 넣을 때 일어나는 반응을 관찰하고 화학 반응식을 확인해 봅시다.
+            </p>
+
+            <!-- Metal Select -->
+            <div class="space-y-3 mb-5">
+              <label class="text-xs font-black text-slate-400 block">1. 실험할 금속 선택</label>
+              <div class="grid grid-cols-3 gap-2">
+                <button
+                  id="btn-metal-Li"
+                  onclick="selectLabMetal('Li')"
+                  class="p-3 rounded-xl border flex flex-col items-center justify-center transition-all bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
+                >
+                  <span class="text-2xl font-black">Li</span>
+                  <span class="text-[10px] mt-1">리튬</span>
+                </button>
+                <button
+                  id="btn-metal-Na"
+                  onclick="selectLabMetal('Na')"
+                  class="p-3 rounded-xl border flex flex-col items-center justify-center transition-all bg-rose-500/10 border-rose-500 text-rose-300 ring-2 ring-rose-500/30"
+                >
+                  <span class="text-2xl font-black">Na</span>
+                  <span class="text-[10px] mt-1">나트륨</span>
+                </button>
+                <button
+                  id="btn-metal-K"
+                  onclick="selectLabMetal('K')"
+                  class="p-3 rounded-xl border flex flex-col items-center justify-center transition-all bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
+                >
+                  <span class="text-2xl font-black">K</span>
+                  <span class="text-[10px] mt-1">칼륨</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Phenolphthalein Check -->
+            <div class="space-y-3 mb-5">
+              <label class="text-xs font-black text-slate-400 block">2. 지시약 떨어뜨리기 (선택)</label>
+              <button
+                id="btn-toggle-phenol"
+                onclick="togglePhenol()"
+                class="w-full py-2.5 px-4 rounded-lg border text-xs font-bold transition flex items-center justify-center gap-2 bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700"
+              >
+                <span id="phenol-indicator" class="w-2.5 h-2.5 rounded-full bg-slate-600"></span>
+                페놀프탈레인 용액 투하 <span id="phenol-status-text">대기</span>
+              </button>
+              <p class="text-[10px] text-slate-500 leading-normal">
+                * 페놀프탈레인은 중성 상태의 물에서는 무색이지만, 알칼리 금속 반응 후 형성된 <span class="text-fuchsia-400 font-semibold">염기성 용액(OH⁻)</span>에서는 붉은(핑크)색으로 변합니다.
+              </p>
+            </div>
+          </div>
+
+          <!-- Simulation Trigger Buttons -->
+          <div class="space-y-2 pt-4 border-t border-slate-800">
+            <button
+              id="lab-action-btn"
+              onclick="startLabReaction()"
+              class="w-full bg-rose-600 hover:bg-rose-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-rose-500/20 transition flex items-center justify-center gap-2 text-sm"
+            >
+              <i data-lucide="play" class="w-4.5 h-4.5"></i> 실험 시작하기
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Simulated Beaker Animation View -->
+      <div class="lg:col-span-8 flex flex-col gap-4">
+        <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-xl flex flex-col justify-between items-center h-full min-h-[400px] relative overflow-hidden">
+          
+          <!-- Virtual Lab Badge -->
+          <div class="absolute top-4 left-4 flex items-center gap-2 bg-slate-950 px-3 py-1.5 rounded-lg border border-slate-800 text-xs">
+            <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+            <span class="font-extrabold text-slate-300">가상 화학 실험장</span>
+          </div>
+
+          <!-- Animated Beaker and Metal Rendering Box -->
+          <div class="flex-1 w-full flex items-center justify-center relative mt-8">
+            
+            <!-- Smoke/Gas Particle system -->
+            <div id="smoke-container" class="absolute inset-0 pointer-events-none"></div>
+
+            <!-- Beaker Representation -->
+            <div class="w-64 h-72 border-b-8 border-x-4 border-slate-300/40 rounded-b-3xl relative flex items-end overflow-hidden px-1">
+              
+              <!-- Water Level -->
+              <div id="beaker-water" class="w-full h-44 absolute bottom-0 left-0 transition-colors duration-1000 bg-cyan-500/20">
+                <!-- Bubbles container -->
+                <div id="bubbles-container" class="absolute inset-0 overflow-hidden"></div>
+              </div>
+
+              <!-- Animated Metal (Falling / Reacting) -->
+              <div id="animated-metal" class="hidden absolute left-1/2 -translate-x-1/2 w-8 h-8 rounded flex items-center justify-center text-xs font-black text-slate-900">
+                <!-- Flame icon added dynamically -->
+              </div>
+
+              <!-- Indicator Color change info badge -->
+              <div id="lab-indicator-badge" class="hidden absolute bottom-6 left-0 right-0 text-center text-xs font-bold text-slate-300/80 bg-slate-950/75 py-1 mx-2 rounded border border-slate-800">
+                반응 완료 (H₂ 기체 포화)
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Experimental Observations & Chemical Formula -->
+          <div class="w-full bg-slate-950 p-4 rounded-xl border border-slate-800/80 mt-4 space-y-3">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-extrabold text-indigo-400 flex items-center gap-1">
+                <i data-lucide="help-circle" class="w-4 h-4"></i> 실시간 실험 리포트 (<span id="report-metal-name">Na</span> + 물)
+              </span>
+              <span id="lab-status-badge" class="text-[10px] bg-slate-800 px-2 py-0.5 rounded text-slate-400 font-mono uppercase">
+                State: IDLE
+              </span>
+            </div>
+
+            <!-- Reaction Formula -->
+            <div class="p-3 bg-slate-900 rounded-lg border border-slate-800 text-center font-mono text-sm">
+              <span class="text-slate-400 font-bold block text-[10px] mb-1">화학 반응식 (Chemical Equation)</span>
+              <span id="chemical-equation-text" class="text-white font-extrabold">
+                2Na + 2H₂O → 2NaOH + H₂ ↑ (수소 기체 발생)
+              </span>
+            </div>
+
+            <!-- Observation text explanation depending on state -->
+            <div id="lab-explanation-text" class="text-xs leading-relaxed text-slate-300 pl-1">
+              실험할 알칼리 금속을 선택한 후 [실험 시작하기] 버튼을 눌러주세요.
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- TAB 3: DIAGNOSTIC QUIZ (고1 통합과학 맞춤식) -->
+    <!-- ========================================================================= -->
+    <section id="tab-quiz" class="hidden max-w-2xl mx-auto w-full animate-fade-in">
+      <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-2xl flex flex-col gap-5">
+        
+        <!-- Quiz Header Info -->
+        <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+          <div class="flex items-center gap-2">
+            <span class="p-1.5 bg-emerald-500/20 text-emerald-400 rounded-lg">
+              <i data-lucide="award" class="w-4.5 h-4.5"></i>
+            </span>
+            <h2 class="text-lg font-bold text-white">자가 진단 화학 퀴즈</h2>
+          </div>
+          <span id="quiz-progress-text" class="text-xs text-slate-400 font-bold font-mono">
+            1 / 5 문항
+          </span>
+        </div>
+
+        <!-- Quiz Play Area -->
+        <div id="quiz-play-box" class="space-y-5">
+          <!-- Progress Bar -->
+          <div class="w-full bg-slate-950 rounded-full h-2">
+            <div id="quiz-progress-bar" class="bg-emerald-500 h-2 rounded-full transition-all duration-300" style="width: 0%;"></div>
+          </div>
+
+          <!-- Question Box -->
+          <div class="bg-slate-950 p-4 rounded-xl border border-slate-850">
+            <p id="quiz-question-text" class="text-sm font-bold text-slate-100 leading-relaxed">
+              질문이 로딩 중입니다...
+            </p>
+          </div>
+
+          <!-- Options List -->
+          <div id="quiz-options-container" class="flex flex-col gap-2.5">
+            <!-- Dynamically generated buttons -->
+          </div>
+
+          <!-- Submit / Next Button -->
+          <div class="pt-2">
+            <button
+              id="quiz-action-btn"
+              disabled
+              onclick="handleQuizAction()"
+              class="w-full py-3 rounded-xl font-bold transition text-xs bg-slate-800 text-slate-500 cursor-not-allowed"
+            >
+              정답 제출하기
+            </button>
+          </div>
+
+          <!-- Explanation feedback box -->
+          <div id="quiz-explanation-box" class="hidden bg-slate-950 p-4 rounded-xl border border-slate-800/80 mt-4 animate-fade-in">
+            <span class="text-[10px] text-slate-400 font-extrabold uppercase tracking-wide block mb-1">
+              💡 해설 피드백
+            </span>
+            <p id="quiz-explanation-text" class="text-xs text-slate-300 leading-relaxed">
+              설명이 들어갑니다.
+            </p>
+          </div>
+        </div>
+
+        <!-- Quiz Finished Score Box -->
+        <div id="quiz-result-box" class="hidden text-center py-6 space-y-6">
+          <div class="inline-flex p-4 bg-emerald-500/10 text-emerald-400 rounded-full border border-emerald-500/30 animate-bounce mb-2">
+            <i data-lucide="award" class="w-12 h-12"></i>
+          </div>
+          <div>
+            <h3 class="text-xl font-extrabold text-white">모든 퀴즈를 완료했습니다!</h3>
+            <p class="text-xs text-slate-400 mt-1">고1 통합과학 주기율표 성질 진단 점수</p>
+          </div>
+
+          <!-- Score display -->
+          <div class="bg-slate-950 p-6 rounded-2xl border border-slate-800 inline-block min-w-[200px]">
+            <span class="text-[10px] text-slate-500 font-bold block mb-1">나의 스코어</span>
+            <span id="quiz-score-display" class="text-4xl font-black text-emerald-400 font-mono">0 / 5</span>
+            <p id="quiz-evaluation-text" class="text-xs text-slate-300 mt-2 font-semibold">
+              점수 피드백 내용
+            </p>
+          </div>
+
+          <div>
+            <button
+              onclick="resetQuiz()"
+              class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 px-6 rounded-xl text-xs transition"
+            >
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> 처음부터 다시 도전
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-slate-900 bg-slate-950 py-4 px-4 mt-12 text-center text-[10px] text-slate-600">
+    <div class="max-w-7xl mx-auto space-y-1">
+      <p>© 2026 High School 1st Grade Chemistry Periodic Table Interactive Learning Suite.</p>
+      <p>고1 통합과학 교육과정 원자 구조 및 주기율표 화학적 규칙성 시각화 도구.</p>
+    </div>
+  </footer>
+
+  <!-- CORE JAVASCRIPT LOGIC -->
+  <script>
+    // 원소 데이터 목록
+    const elementsData = [
+      { number: 1, symbol: 'H', name: '수소', englishName: 'Hydrogen', group: 1, period: 1, category: 'nonmetal', mass: 1.008, shells: [1], valency: 1, desc: '우주에서 가장 풍부한 원소이며, 가볍고 가연성이 매우 높은 기체입니다. 1족에 속하지만 알칼리 금속은 아닙니다.' },
+      { number: 2, symbol: 'He', name: '헬륨', englishName: 'Helium', group: 18, period: 1, category: 'noble', mass: 4.003, shells: [2], valency: 0, desc: '매우 가볍고 반응성이 거의 없는 비활성 기체입니다. 풍선이나 충전 기체로 사용됩니다.' },
+      
+      { number: 3, symbol: 'Li', name: '리튬', englishName: 'Lithium', group: 1, period: 2, category: 'alkali', mass: 6.94, shells: [2, 1], valency: 1, desc: '가장 가벼운 금속으로, 물과 반응하여 수소 기체를 발생시킵니다. 전지에 널리 사용됩니다. 칼로 쉽게 잘립니다.' },
+      { number: 4, symbol: 'Be', name: '베릴륨', englishName: 'Beryllium', group: 2, period: 2, category: 'alkaline-earth', mass: 9.012, shells: [2, 2], valency: 2, desc: '가볍고 단단하며 열 전도성이 우수한 금속입니다. 독성이 있어 다룰 때 주의해야 합니다.' },
+      { number: 5, symbol: 'B', name: '붕소', englishName: 'Boron', group: 13, period: 2, category: 'metalloid', mass: 10.81, shells: [2, 3], valency: 3, desc: '금속과 비금속의 성질을 모두 가진 준금속입니다. 내열 유리의 원료로 주로 쓰입니다.' },
+      { number: 6, symbol: 'C', name: '탄소', englishName: 'Carbon', group: 14, period: 2, category: 'nonmetal', mass: 12.011, shells: [2, 4], valency: 4, desc: '유기화합물의 기본 뼈대를 이루며, 지구 생명체의 핵심 원소입니다. 다이아몬드, 흑연 등이 탄소로 이루어져 있습니다.' },
+      { number: 7, symbol: 'N', name: '질소', englishName: 'Nitrogen', group: 15, period: 2, category: 'nonmetal', mass: 14.007, shells: [2, 5], valency: 5, desc: '대기의 약 78%를 차지하는 무색, 무취의 기체입니다. 매우 안정하여 과자 봉지의 충전재 등으로 사용됩니다.' },
+      { number: 8, symbol: 'O', name: '산소', englishName: 'Oxygen', group: 16, period: 2, category: 'nonmetal', mass: 15.999, shells: [2, 6], valency: 6, desc: '생명체의 호흡과 물질의 연소에 필수적인 원소입니다. 대기 성분 중 약 21%를 차지합니다.' },
+      { number: 9, symbol: 'F', name: '플루오린', englishName: 'Fluorine', group: 17, period: 2, category: 'halogen', mass: 18.998, shells: [2, 7], valency: 7, desc: '가장 반응성이 강한 할로겐 원소로, 노란색 기체입니다. 충치 예방 치약 등에 사용됩니다. (구 명칭: 불소)' },
+      { number: 10, symbol: 'Ne', name: '네온', englishName: 'Neon', group: 18, period: 2, category: 'noble', mass: 20.18, shells: [2, 8], valency: 0, desc: '반응성이 전혀 없는 비활성 기체입니다. 전류를 흘려주면 화려한 붉은빛을 내어 광고판(네온사인)에 쓰입니다.' },
+      
+      { number: 11, symbol: 'Na', name: '나트륨', englishName: 'Sodium', group: 1, period: 3, category: 'alkali', mass: 22.99, shells: [2, 8, 1], valency: 1, desc: '칼로 쉽게 잘리는 은백색의 무른 알칼리 금속입니다. 물과 매우 격렬하게 반응하며 노란색 불꽃 반응을 보입니다.' },
+      { number: 12, symbol: 'Mg', name: '마그네슘', englishName: 'Magnesium', group: 2, period: 3, category: 'alkaline-earth', mass: 24.305, shells: [2, 8, 2], valency: 2, desc: '가볍고 튼튼하여 휴대폰, 노트북 바디 등의 합금재료로 많이 쓰입니다. 연소할 때 강렬한 백색광을 냅니다.' },
+      { number: 13, symbol: 'Al', name: '알루미늄', englishName: 'Aluminum', group: 13, period: 3, category: 'transition-like', mass: 26.982, shells: [2, 8, 3], valency: 3, desc: '지각에서 가장 풍부한 금속 원소로, 가볍고 부식에 강해 알루미늄 호일, 음료수 캔, 비행기 동체 등에 쓰입니다.' },
+      { number: 14, symbol: 'Si', name: '규소', englishName: 'Silicon', group: 14, period: 3, category: 'metalloid', mass: 28.085, shells: [2, 8, 4], valency: 4, desc: '지각에서 산소 다음으로 많은 준금속 원소입니다. 반도체 산업의 핵심 소재로 쓰입니다. (모래의 주성분)' },
+      { number: 15, symbol: 'P', name: '인', englishName: 'Phosphorus', group: 15, period: 3, category: 'nonmetal', mass: 30.974, shells: [2, 8, 5], valency: 5, desc: '생명체의 DNA 뼈대와 뼈를 구성하는 성분입니다. 성냥 머리부분이나 비료의 원료로 쓰입니다.' },
+      { number: 16, symbol: 'S', name: '황', englishName: 'Sulfur', group: 16, period: 3, category: 'nonmetal', mass: 32.06, shells: [2, 8, 6], valency: 6, desc: '상온에서 노란색 고체 상태인 비금속 원소입니다. 연소 시 자극성이 강한 이산화황 기체를 발생시킵니다.' },
+      { number: 17, symbol: 'Cl', name: '염소', englishName: 'Chlorine', group: 17, period: 3, category: 'halogen', mass: 35.45, shells: [2, 8, 7], valency: 7, desc: '황록색 자극성 기체인 할로겐 원소입니다. 소독 작용이 강해 정수장 물 소독이나 수영장 소독에 쓰입니다.' },
+      { number: 18, symbol: 'Ar', name: '아르곤', englishName: 'Argon', group: 18, period: 3, category: 'noble', mass: 39.948, shells: [2, 8, 8], valency: 0, desc: '비활성 기체 중 대기 중에 가장 많이 존재(약 0.9%)하며, 형광등 내부 충전 기체나 고온 용접 시 산소 차단용으로 쓰입니다.' },
+      
+      { number: 19, symbol: 'K', name: '칼륨', englishName: 'Potassium', group: 1, period: 4, category: 'alkali', mass: 39.098, shells: [2, 8, 8, 1], valency: 1, desc: '반응성이 매우 큰 알칼리 금속입니다. 리튬, 나트륨보다 물과 더 격렬하게 폭발적으로 반응하며 보라색 불꽃을 냅니다.' },
+      { number: 20, symbol: 'Ca', name: '칼슘', englishName: 'Calcium', group: 2, period: 4, category: 'alkaline-earth', mass: 40.078, shells: [2, 8, 8, 2], valency: 2, desc: '뼈와 이의 주성분이며, 우유나 멸치에 풍부하게 들어있습니다. 석회석과 대리석의 주성분이기도 합니다.' },
+
+      { number: 35, symbol: 'Br', name: '브로민', englishName: 'Bromine', group: 17, period: 4, category: 'halogen', mass: 79.904, shells: [2, 8, 18, 7], valency: 7, desc: '상온에서 유일하게 액체 상태인 비금속 원소입니다. 적갈색을 띠며 자극적인 냄새가 나고 반응성이 큽니다.' },
+      { number: 53, symbol: 'I', name: '아이오딘', englishName: 'Iodine', group: 17, period: 5, category: 'halogen', mass: 126.90, shells: [2, 8, 18, 18, 7], valency: 7, desc: '상온에서 보라색을 띤 흑자색 고체 상태입니다. 가열하면 바로 기체로 승화하는 성질이 있습니다. 소독약에 쓰입니다.' }
+    ];
+
+    // 카테고리 정보 정의
+    const categories = {
+      'alkali': { name: '알칼리 금속 (1족)', color: 'bg-rose-500 hover:bg-rose-600', border: 'border-rose-500', text: 'text-rose-400', desc: '수소를 제외한 1족 원소로, 물 및 산소와 매우 쉽게 반응하는 무른 금속입니다.' },
+      'alkaline-earth': { name: '알칼리 토금속 (2족)', color: 'bg-amber-500 hover:bg-amber-600', border: 'border-amber-500', text: 'text-amber-400', desc: '2족 원소로, 알칼리 금속보다는 반응성이 덜하지만 여전히 물이나 산소와 잘 반응합니다.' },
+      'transition-like': { name: '기타 금속', color: 'bg-slate-500 hover:bg-slate-600', border: 'border-slate-500', text: 'text-slate-400', desc: '전기 및 열 전도성이 우수하고 광택이 있는 금속 원소입니다.' },
+      'metalloid': { name: '준금속', color: 'bg-emerald-500 hover:bg-emerald-600', border: 'border-emerald-500', text: 'text-emerald-400', desc: '금속과 비금속의 중간 성질을 가져 특정 조건 하에서만 전기가 통하는 반도체 소자로 쓰입니다.' },
+      'nonmetal': { name: '기타 비금속', color: 'bg-sky-500 hover:bg-sky-600', border: 'border-sky-500', text: 'text-sky-400', desc: '수소, 탄소, 산소 등 생명체를 이루는 중요 비금속 원소들입니다.' },
+      'halogen': { name: '할로겐 원소 (17족)', color: 'bg-indigo-500 hover:bg-indigo-600', border: 'border-indigo-500', text: 'text-indigo-400', desc: '17족 원소로, 금속과 반응하여 염을 만드는 성질이 있으며 반응성이 매우 큰 비금속입니다.' },
+      'noble': { name: '비활성 기체 (18족)', color: 'bg-fuchsia-500 hover:bg-fuchsia-600', border: 'border-fuchsia-500', text: 'text-fuchsia-400', desc: '18족 원소로, 가장 바깥 전자 껍질이 가득 차 화학적 안정성(옥텟 규칙 만족)이 매우 높고 반응하지 않습니다.' }
+    };
+
+    // 퀴즈 데이터
+    const quizQuestions = [
+      {
+        question: "알칼리 금속에 대한 설명으로 옳은 것은 무엇일까요?",
+        options: [
+          "물에 넣으면 가라앉고 반응하지 않는다.",
+          "공기 중의 산소와 반응하므로 물속에 보관한다.",
+          "칼로 쉽게 잘릴 정도로 무르며, 물과 반응해 수소 기체를 만든다.",
+          "주기율표의 1족에 속하는 모든 원소를 뜻한다."
+        ],
+        answer: 2,
+        explanation: "알칼리 금속은 밀도가 물보다 작아 물에 뜨며 칼로 잘릴 만큼 무릅니다. 물과 반응하면 수소 기체(H₂)를 생성하고 용액을 강한 염기성으로 만듭니다. 산소 및 물과 격렬히 반응하므로 석유나 액체 파라핀 속에 보관해야 합니다. 수소(H)는 1족이지만 비금속이므로 알칼리 금속이 아닙니다."
+      },
+      {
+        question: "원자가 전자 수가 같아서 화학적 성질이 비슷한 원소들의 짝으로 가장 적절한 것은?",
+        options: [
+          "수소(H) - 나트륨(Na)",
+          "리튬(Li) - 플루오린(F)",
+          "플루오린(F) - 염소(Cl)",
+          "네온(Ne) - 아르곤(Ar) - 이들의 화학적 성질은 마그네슘과 같다."
+        ],
+        answer: 2,
+        explanation: "플루오린(F)과 염소(Cl)는 모두 17족(할로겐 원소)으로 원자가 전자가 7개이며 매우 유사한 화학적 성질(반응성)을 가집니다. 수소는 1족이지만 나트륨과 성질이 완전히 다르고, 네온과 아르곤은 비활성 기체입니다."
+      },
+      {
+        question: "원자들이 다른 원소와 화학 결합을 형성하여 가장 바깥 전자 껍질에 8개의 전자를 채워 안정해지려는 규칙을 무엇이라 하나요?",
+        options: [
+          "불확정성의 원리",
+          "옥텟 규칙 (8전자 규칙)",
+          "전자 쌍 반발 원리",
+          "아보가드로 법칙"
+        ],
+        answer: 1,
+        explanation: "가장 바깥쪽 껍질에 전자를 8개 채워 18족 비활성 기체와 같은 안정된 전자 배치를 이뤄 안정해지려는 경향을 '옥텟 규칙(Octet rule)'이라고 합니다."
+      },
+      {
+        question: "나트륨(Na, 원자번호 11)이 안정된 이온(Na⁺)이 될 때의 전자 껍질 수와 원자가 전자 수는 각각 어떻게 변하나요?",
+        options: [
+          "전자 껍질 수는 3개 그대로 유지되고 원자가 전자 수만 8개가 된다.",
+          "전자 껍질 수는 2개로 줄어들고 원자가 전자(가장 바깥 전자) 수는 8개가 된다.",
+          "전자 껍질 수가 4개로 증가한다.",
+          "원자가 전자 수가 0개가 되고 안쪽 껍질 전자가 모두 사라진다."
+        ],
+        answer: 1,
+        explanation: "나트륨 원자(2, 8, 1)는 가장 바깥 전자 1개를 잃고 Na⁺ 이온(2, 8)이 됩니다. 이때 전자 껍질 수는 3개에서 2개로 줄어들고, 가장 외곽의 안정한 껍질에 전자가 8개 배치되어 안정해집니다."
+      },
+      {
+        question: "할로겐 원소(17족)에 대한 설명으로 옳지 않은 것은?",
+        options: [
+          "실온에서 다양한 상태(기체, 액체, 고체)로 존재한다.",
+          "원자 번호가 커질수록(아래로 갈수록) 물과의 반응성이 격렬해진다.",
+          "수소 기체와 반응하여 할로겐화 수소를 형성하며, 이는 물에 녹아 산성을 띤다.",
+          "나트륨 등의 금속과 격렬히 반응하여 염을 만든다."
+        ],
+        answer: 1,
+        explanation: "할로겐 원소(F, Cl, Br, I)는 아래로 갈수록(원자 번호가 커질수록) 반응성이 '약해'집니다. (알칼리 금속은 아래로 갈수록 반응성이 '강해'집니다. 이 둘의 차이점은 고1 시험에 자주 출제됩니다!)"
+      }
+    ];
+
+    // 상태 관리 변수
+    let activeTab = 'periodic-table';
+    let selectedElement = elementsData.find(e => e.symbol === 'Na');
+    let searchQuery = '';
+    let highlightCategory = null;
+
+    // 가상 실험실 상태
+    let labMetal = 'Na';
+    let isPhenolOn = false;
+    let labState = 'idle'; // idle, dropping, reacting, ended
+    let bubbleTimer = null;
+    let smokeTimer = null;
+
+    // 퀴즈 상태
+    let currentQuizIndex = 0;
+    let selectedOption = null;
+    let isAnswerSubmitted = false;
+    let quizScore = 0;
+    let shuffledQuiz = [];
+
+    // 초기 실행
+    window.onload = function() {
+      initPeriodicTable();
+      updateElementDetailPanel();
+      resetQuiz();
+      lucide.createIcons();
+    };
+
+    // 탭 전환 시스템
+    function switchTab(tabId) {
+      activeTab = tabId;
+      
+      // 탭 영역 표시 전환
+      document.getElementById('tab-periodic-table').classList.add('hidden');
+      document.getElementById('tab-virtual-lab').classList.add('hidden');
+      document.getElementById('tab-quiz').classList.add('hidden');
+      
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+      // 탭 네비게이션 활성화 색상 지정
+      const tabs = ['periodic', 'lab', 'quiz'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === (tabId === 'periodic-table' ? 'periodic' : tabId === 'virtual-lab' ? 'lab' : 'quiz')) {
+          btn.className = `flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all duration-200 ${
+            tabId === 'virtual-lab' ? 'bg-rose-600 text-white shadow-md animate-pulse' : tabId === 'quiz' ? 'bg-emerald-600 text-white shadow-md' : 'bg-indigo-600 text-white shadow-md'
+          }`;
+        } else {
+          btn.className = "flex-1 md:flex-initial flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all duration-200 text-slate-400 hover:text-slate-200 hover:bg-slate-900";
+        }
+      });
+
+      // 퀴즈 탭 진입 시 초기화
+      if (tabId === 'quiz') {
+        resetQuiz();
+      } else {
+        resetReaction();
+      }
+    }
+
+    // =========================================================================
+    // TAB 1: PERIODIC TABLE LOGIC
+    // =========================================================================
+    
+    function initPeriodicTable() {
+      // 1. Grid Header (1족 ~ 18족) 생성
+      const headerContainer = document.getElementById('grid-header-labels');
+      headerContainer.innerHTML = '';
+      for (let i = 1; i <= 18; i++) {
+        headerContainer.innerHTML += `<div class="py-0.5">${i}족</div>`;
+      }
+
+      // 2. Grid 원소 생성
+      renderPeriodicGrid();
+    }
+
+    function renderPeriodicGrid() {
+      const gridContainer = document.getElementById('periodic-grid');
+      gridContainer.innerHTML = '';
+
+      // 격자 5행 x 18열 매핑 루프
+      for (let r = 1; r <= 5; r++) {
+        elementsData.forEach(el => {
+          let targetRow = el.period;
+          let targetCol = el.group;
+          
+          if (el.symbol === 'Br') { targetRow = 4; targetCol = 17; }
+          if (el.symbol === 'I') { targetRow = 5; targetCol = 17; }
+
+          if (targetRow !== r) return;
+
+          const isSelected = selectedElement && selectedElement.symbol === el.symbol;
+          const isHighlighted = highlightCategory === el.category;
+          const isMatchingSearch = searchQuery === '' || 
+            el.name.includes(searchQuery) || 
+            el.symbol.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            el.number.toString() === searchQuery;
+
+          const categoryConfig = categories[el.category] || { color: 'bg-slate-700' };
+
+          // 투명도 적용 규칙
+          let opacityClass = 'opacity-100';
+          if (highlightCategory && !isHighlighted) opacityClass = 'opacity-30';
+          if (searchQuery !== '' && !isMatchingSearch) opacityClass = 'opacity-20 scale-95';
+
+          // 버튼 요소 생성
+          const button = document.createElement('button');
+          button.style.gridRowStart = targetRow;
+          button.style.gridColStart = targetCol;
+          button.onclick = () => selectElement(el);
+          button.className = `aspect-square p-1 rounded-lg flex flex-col justify-between transition-all duration-300 ${categoryConfig.color} ${opacityClass} relative group hover:scale-105 active:scale-95 ${
+            isSelected 
+              ? 'ring-4 ring-white ring-offset-2 ring-offset-slate-950 z-10 shadow-xl' 
+              : 'shadow-md shadow-black/30'
+          }`;
+
+          const importantDot = (el.category === 'alkali' || el.category === 'halogen' || el.category === 'noble')
+            ? '<span class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>'
+            : '';
+
+          button.innerHTML = `
+            <span class="text-[9px] font-bold text-white/70 self-start block leading-none">${el.number}</span>
+            <span class="text-sm font-black text-white text-center block w-full tracking-tight">${el.symbol}</span>
+            <span class="text-[9px] font-bold text-white/95 text-center block truncate w-full">${el.name}</span>
+            ${importantDot}
+          `;
+
+          gridContainer.appendChild(button);
+        });
+      }
+
+      // 3. Grid 중앙 데코레이션 텍스트 박스 삽입
+      const decor = document.createElement('div');
+      decor.className = "col-start-2 col-end-18 row-start-1 row-end-2 flex items-center justify-center pointer-events-none p-4";
+      decor.innerHTML = `
+        <div class="text-center">
+          <div class="text-[10px] text-slate-600 font-semibold uppercase tracking-widest flex items-center justify-center gap-1">
+            <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> 주기율표 규칙성
+          </div>
+          <p class="text-[9px] text-slate-500 max-w-sm mt-0.5">
+            가로줄은 <span class="text-slate-300">주기(껍질 수)</span>, 세로줄은 <span className="text-slate-300">족(원자가 전자 수)</span>을 나타내며 성질이 주기성을 보입니다.
+          </p>
+        </div>
+      `;
+      gridContainer.appendChild(decor);
+      lucide.createIcons();
+    }
+
+    function selectElement(el) {
+      selectedElement = el;
+      renderPeriodicGrid();
+      updateElementDetailPanel();
+    }
+
+    function handleSearch(val) {
+      searchQuery = val.trim();
+      const clearBtn = document.getElementById('search-clear-btn');
+      if (searchQuery) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+      renderPeriodicGrid();
+    }
+
+    function clearSearch() {
+      document.getElementById('search-input').value = '';
+      searchQuery = '';
+      document.getElementById('search-clear-btn').classList.add('hidden');
+      renderPeriodicGrid();
+    }
+
+    function toggleHighlight(category) {
+      if (highlightCategory === category) {
+        highlightCategory = null;
+      } else {
+        highlightCategory = category;
+      }
+
+      // 버튼 토글 활성화 스타일
+      const categoriesList = ['alkali', 'halogen', 'noble'];
+      categoriesList.forEach(cat => {
+        const btn = document.getElementById(`hl-btn-${cat}`);
+        if (highlightCategory === cat) {
+          btn.className = `px-2.5 py-1 text-xs font-semibold rounded-md border transition-all bg-${cat === 'alkali' ? 'rose' : cat === 'halogen' ? 'indigo' : 'fuchsia'}-500/20 text-${cat === 'alkali' ? 'rose' : cat === 'halogen' ? 'indigo' : 'fuchsia'}-300 border-${cat === 'alkali' ? 'rose' : cat === 'halogen' ? 'indigo' : 'fuchsia'}-500`;
+        } else {
+          btn.className = "px-2.5 py-1 text-xs font-semibold rounded-md border transition-all bg-slate-950 text-slate-400 border-slate-800 hover:border-slate-700";
+        }
+      });
+
+      renderPeriodicGrid();
+    }
+
+    // Bohr 원자 모형 생성 (SVG 동적 빌드)
+    function generateBohrSVG(el) {
+      let circlesHTML = '';
+      let electronsHTML = '';
+      
+      el.shells.forEach((electronsCount, index) => {
+        const shellIndex = index + 1;
+        const radius = 22 + shellIndex * 18;
+
+        // 껍질 점선 생성
+        circlesHTML += `
+          <circle 
+            cx="100" 
+            cy="100" 
+            r="${radius}" 
+            fill="none" 
+            stroke="#334155" 
+            stroke-width="1.5" 
+            stroke-dasharray="3 3"
+          />
+          <text x="100" y="${100 - radius - 2}" text-anchor="middle" fill="#475569" font-size="6" font-weight="bold">
+            ${shellIndex === 1 ? 'K' : shellIndex === 2 ? 'L' : shellIndex === 3 ? 'M' : 'N'}
+          </text>
+        `;
+
+        // 전자 마커 생성
+        for (let eIndex = 0; eIndex < electronsCount; eIndex++) {
+          const angle = (eIndex * 2 * Math.PI) / electronsCount;
+          const ex = 100 + radius * Math.cos(angle);
+          const ey = 100 + radius * Math.sin(angle);
+          const speed = 20 + shellIndex * 10;
+
+          electronsHTML += `
+            <circle
+              cx="${ex}"
+              cy="${ey}"
+              r="4"
+              fill="url(#electronGrad)"
+              class="electron-orbit"
+              style="transform-origin: 100px 100px; --orbit-speed: ${speed}s"
+            >
+              <title>${shellIndex}번 껍질 전자</title>
+            </circle>
+          `;
+        }
+      });
+
+      return `
+        <svg width="100%" height="100%" viewBox="0 0 200 200" class="overflow-visible">
+          <!-- Nucleus Center -->
+          <circle cx="100" cy="100" r="18" fill="url(#nucleusGrad)" stroke="#475569" stroke-width="1" />
+          <text x="100" y="99" text-anchor="middle" dominant-baseline="middle" fill="#ffffff" font-size="10" font-weight="900">
+            +${el.number}
+          </text>
+          <text x="100" y="109" text-anchor="middle" dominant-baseline="middle" fill="#94a3b8" font-size="6" font-weight="bold">
+            ${el.symbol}
+          </text>
+
+          <!-- Gradients -->
+          <defs>
+            <radialGradient id="nucleusGrad" cx="30%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#f43f5e" />
+              <stop offset="100%" stop-color="#9f1239" />
+            </radialGradient>
+            <radialGradient id="electronGrad" cx="35%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#38bdf8" />
+              <stop offset="100%" stop-color="#0369a1" />
+            </radialGradient>
+          </defs>
+
+          ${circlesHTML}
+          ${electronsHTML}
+        </svg>
+      `;
+    }
+
+    function updateElementDetailPanel() {
+      if (!selectedElement) return;
+
+      const card = document.getElementById('element-detail-card');
+      const catConfig = categories[selectedElement.category] || { name: '기타', color: 'bg-slate-700', text: 'text-slate-400', desc: '' };
+
+      card.innerHTML = `
+        <!-- Title Area -->
+        <div class="flex justify-between items-start">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-2xl font-black text-indigo-400">No.${selectedElement.number}</span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-black tracking-wide uppercase bg-slate-800 text-slate-300">
+                ${selectedElement.period}주기 ${selectedElement.group}족
+              </span>
+            </div>
+            <h2 class="text-2xl font-extrabold text-white mt-1">
+              ${selectedElement.name} <span class="text-sm font-normal text-slate-400">${selectedElement.symbol}</span>
+            </h2>
+            <span class="text-[11px] text-slate-400 block">${selectedElement.englishName} • 원자량 ${selectedElement.mass}</span>
+          </div>
+          
+          <!-- Big Icon -->
+          <div class="w-14 h-14 rounded-xl flex flex-col items-center justify-center text-white ${catConfig.color} shadow-lg">
+            <span class="text-xs font-bold leading-none">${selectedElement.number}</span>
+            <span class="text-2xl font-black leading-none">${selectedElement.symbol}</span>
+          </div>
+        </div>
+
+        <!-- Category Badge -->
+        <div class="bg-slate-950 p-3 rounded-xl border border-slate-800">
+          <span class="text-xs font-black block mb-0.5 ${catConfig.text}">
+            ${catConfig.name}
+          </span>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            ${catConfig.desc}
+          </p>
+        </div>
+
+        <!-- Bohr Model View -->
+        <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 flex flex-col items-center">
+          <span class="text-xs font-extrabold text-slate-400 self-start mb-3 flex items-center gap-1">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-yellow-400 animate-pulse"></i>
+            보어 원자 모형 (전자 껍질 시각화)
+          </span>
+
+          <div class="relative w-56 h-56 flex items-center justify-center">
+            ${generateBohrSVG(selectedElement)}
+          </div>
+
+          <!-- Summary info -->
+          <div class="grid grid-cols-2 gap-4 mt-3 w-full border-t border-slate-800/80 pt-3 text-center">
+            <div class="border-r border-slate-800/80">
+              <span class="text-[10px] text-slate-500 font-bold uppercase block">총 전자 수</span>
+              <span class="text-base font-black text-white">${selectedElement.number}개</span>
+            </div>
+            <div>
+              <span class="text-[10px] text-slate-500 font-bold uppercase block">원자가 전자 수</span>
+              <span class="text-base font-black text-cyan-400">${selectedElement.valency}개</span>
+            </div>
+          </div>
+
+          <div class="w-full mt-2.5 px-1">
+            <p class="text-[10px] text-slate-500 text-center leading-normal">
+              * 원자가 전자 수는 화학 반응에 참여하는 가장 바깥 전자 껍질의 전자수입니다. (18족 비활성 기체는 <span class="text-cyan-400 font-semibold">0개</span>로 규정)
+            </p>
+          </div>
+        </div>
+
+        <!-- Description Box -->
+        <div class="space-y-3">
+          <div class="flex items-center gap-1.5 text-xs text-slate-400 font-bold">
+            <i data-lucide="info" class="w-4 h-4 text-indigo-400"></i>
+            원소 특징 한눈에 알아보기
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed bg-slate-950 p-3 rounded-lg border border-slate-800/50">
+            ${selectedElement.desc}
+          </p>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // TAB 2: VIRTUAL LABORATORY LOGIC
+    // =========================================================================
+    
+    function selectLabMetal(metal) {
+      if (labState !== 'idle' && labState !== 'ended') return;
+      
+      labMetal = metal;
+      
+      // 버특 활성화 갱신
+      const metals = ['Li', 'Na', 'K'];
+      metals.forEach(m => {
+        const btn = document.getElementById(`btn-metal-${m}`);
+        if (m === metal) {
+          btn.className = "p-3 rounded-xl border flex flex-col items-center justify-center transition-all bg-rose-500/10 border-rose-500 text-rose-300 ring-2 ring-rose-500/30";
+        } else {
+          btn.className = "p-3 rounded-xl border flex flex-col items-center justify-center transition-all bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700";
+        }
+      });
+
+      resetReaction();
+    }
+
+    function togglePhenol() {
+      if (labState !== 'idle' && labState !== 'ended') return;
+      isPhenolOn = !isPhenolOn;
+
+      const indicator = document.getElementById('phenol-indicator');
+      const text = document.getElementById('phenol-status-text');
+      const btn = document.getElementById('btn-toggle-phenol');
+
+      if (isPhenolOn) {
+        indicator.className = "w-2.5 h-2.5 rounded-full bg-fuchsia-500 animate-ping";
+        text.innerText = "완료";
+        btn.className = "w-full py-2.5 px-4 rounded-lg border text-xs font-bold transition flex items-center justify-center gap-2 bg-fuchsia-950/40 border-fuchsia-500 text-fuchsia-300 shadow-lg";
+      } else {
+        indicator.className = "w-2.5 h-2.5 rounded-full bg-slate-600";
+        text.innerText = "대기";
+        btn.className = "w-full py-2.5 px-4 rounded-lg border text-xs font-bold transition flex items-center justify-center gap-2 bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700";
+      }
+
+      // 만약 이미 끝난 상태에서 투입했다면 비커 색 즉시 적용
+      if (labState === 'ended') {
+        const water = document.getElementById('beaker-water');
+        if (isPhenolOn) {
+          water.className = "w-full h-44 absolute bottom-0 left-0 transition-colors duration-1000 bg-fuchsia-600/40 animate-pulse";
+          document.getElementById('lab-indicator-badge').innerText = "염기성 수용액(pH > 8.2) 지시약 핑크 변색!";
+        } else {
+          water.className = "w-full h-44 absolute bottom-0 left-0 transition-colors duration-1000 bg-cyan-500/20";
+          document.getElementById('lab-indicator-badge').innerText = "반응 완료 (H₂ 기체 포화)";
+        }
+      }
+    }
+
+    function startLabReaction() {
+      if (labState !== 'idle') return;
+
+      labState = 'dropping';
+      updateLabStatusUI();
+
+      // 금속 투하 시작 애니메이션 시작
+      const metalObj = document.getElementById('animated-metal');
+      metalObj.classList.remove('hidden');
+      metalObj.className = "absolute left-1/2 -translate-x-1/2 w-8 h-8 bg-slate-400 border-2 border-slate-300 rounded shadow-md flex items-center justify-center text-xs font-black text-slate-900";
+      metalObj.innerText = labMetal;
+      metalObj.style.top = '0px';
+      metalObj.style.transition = 'top 1.2s cubic-bezier(0.47, 0, 0.745, 0.715)';
+      
+      setTimeout(() => {
+        metalObj.style.top = '100px'; // 물 수면 높이까지 낙하
+      }, 50);
+
+      // 1.2초 후 반응 시작
+      setTimeout(() => {
+        labState = 'reacting';
+        updateLabStatusUI();
+
+        // 불꽃 효과 탑재
+        let flameColor = 'text-red-500';
+        if (labMetal === 'Na') flameColor = 'text-yellow-400';
+        if (labMetal === 'K') flameColor = 'text-purple-500';
+
+        metalObj.className = `absolute left-1/2 -translate-x-1/2 bottom-40 w-10 h-8 rounded-full flex items-center justify-center text-xs font-black text-white ${
+          labMetal === 'Li' ? 'bg-rose-500' : labMetal === 'Na' ? 'bg-amber-400' : 'bg-indigo-400'
+        } animate-bounce`;
+        
+        metalObj.innerHTML = `
+          <div class="absolute -top-6 animate-pulse">
+            <i data-lucide="flame" class="w-7 h-7 ${flameColor}"></i>
+          </div>
+          ${labMetal}
+        `;
+        lucide.createIcons();
+
+        // 버블 및 스모크 효과 인젝션 타이머 작동
+        startBubblesAndSmoke();
+
+        // 금속별 반응 지속 시간 상이 (Li: 4초, Na: 5초, K: 6초)
+        const duration = labMetal === 'Li' ? 4000 : labMetal === 'Na' ? 5000 : 6000;
+        
+        setTimeout(() => {
+          labState = 'ended';
+          stopBubblesAndSmoke();
+          updateLabStatusUI();
+          
+          // 가위질 후 가라앉거나 소멸 처리
+          metalObj.classList.add('hidden');
+        }, duration);
+
+      }, 1200);
+    }
+
+    function startBubblesAndSmoke() {
+      const bubbleContainer = document.getElementById('bubbles-container');
+      const smokeContainer = document.getElementById('smoke-container');
+
+      // 버블 발생
+      bubbleTimer = setInterval(() => {
+        const bubble = document.createElement('div');
+        const x = 20 + Math.random() * 60; // 20% ~ 80% 사이 분포
+        const size = 4 + Math.random() * 8;
+        const dur = 0.5 + Math.random() * 0.5;
+
+        bubble.className = "absolute bg-white/40 border border-white/50 rounded-full bubble";
+        bubble.style.left = `${x}%`;
+        bubble.style.bottom = `0px`;
+        bubble.style.width = `${size}px`;
+        bubble.style.height = `${size}px`;
+        bubble.style.setProperty('--bubble-duration', `${dur}s`);
+
+        bubbleContainer.appendChild(bubble);
+        setTimeout(() => bubble.remove(), dur * 1000);
+      }, 100);
+
+      // 기체 연기 발생
+      smokeTimer = setInterval(() => {
+        const smoke = document.createElement('div');
+        const x = 40 + Math.random() * 20; // 비커 중간 위주
+        const y = 30 + Math.random() * 10;
+
+        smoke.className = "absolute w-8 h-8 bg-slate-400/20 rounded-full blur-md smoke-particle";
+        smoke.style.left = `${x}%`;
+        smoke.style.top = `${y}%`;
+
+        smokeContainer.appendChild(smoke);
+        setTimeout(() => smoke.remove(), 1500);
+      }, 200);
+    }
+
+    function stopBubblesAndSmoke() {
+      clearInterval(bubbleTimer);
+      clearInterval(smokeTimer);
+    }
+
+    function updateLabStatusUI() {
+      const statusBadge = document.getElementById('lab-status-badge');
+      const actionBtn = document.getElementById('lab-action-btn');
+      const formulaText = document.getElementById('chemical-equation-text');
+      const explanation = document.getElementById('lab-explanation-text');
+      const water = document.getElementById('beaker-water');
+      const indicatorBadge = document.getElementById('lab-indicator-badge');
+      const reportMetalName = document.getElementById('report-metal-name');
+
+      reportMetalName.innerText = labMetal;
+      statusBadge.innerText = `State: ${labState.toUpperCase()}`;
+
+      // 화학 반응식 내용 대입
+      formulaText.innerText = `2${labMetal} + 2H₂O → 2${labMetal}OH + H₂ ↑ (수소 기체 발생)`;
+
+      if (labState === 'dropping') {
+        actionBtn.disabled = true;
+        actionBtn.className = "w-full bg-slate-800 text-slate-500 font-bold py-3 px-4 rounded-xl cursor-not-allowed text-sm flex items-center justify-center gap-2";
+        actionBtn.innerHTML = `<span class="animate-spin rounded-full h-4 w-4 border-b-2 border-slate-500"></span> 금속 투하 중...`;
+        explanation.innerText = `${labMetal} 금속 조각을 물이 담긴 비커에 떨어뜨리고 있습니다...`;
+      } 
+      else if (labState === 'reacting') {
+        actionBtn.innerHTML = `<span class="animate-pulse">💥 격렬한 반응 진행 중!</span>`;
+        if (labMetal === 'Li') {
+          explanation.innerHTML = `<strong>[관찰] 리튬(Li) 반응:</strong> 리튬은 물보다 가벼워서 물 표면에 뜬 채로 기포(<span class="text-yellow-400">수소 가스</span>)를 격렬히 방출하며 빠르게 움직이고 물과 반응합니다.`;
+        } else if (labMetal === 'Na') {
+          explanation.innerHTML = `<strong>[관찰] 나트륨(Na) 반응:</strong> 나트륨은 격렬한 반응열에 의해 순식간에 녹아 녹은 은백색 구형 방울 형태로 물 위를 이리저리 돌아다니며 <span class="text-yellow-400">노란색 불꽃</span>을 피워냅니다.`;
+        } else if (labMetal === 'K') {
+          explanation.innerHTML = `<strong>[관찰] 칼륨(K) 반응:</strong> 칼륨은 가장 폭발적이며 즉시 수소 가스에 불이 붙어 <span class="text-purple-400 font-extrabold">보라색 불꽃</span>을 뿜어냅니다. 매우 위험한 실험이므로 실제로는 소량만 실험해야 합니다.`;
+        }
+      } 
+      else if (labState === 'ended') {
+        actionBtn.disabled = false;
+        actionBtn.className = "w-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-3 px-4 rounded-xl transition flex items-center justify-center gap-2 text-sm";
+        actionBtn.innerHTML = `<i data-lucide="rotate-ccw" class="w-4.5 h-4.5"></i> 다시 실험하기`;
+        actionBtn.onclick = resetReaction;
+
+        // 지시약 체크 여부에 따른 물 색 변화
+        if (isPhenolOn) {
+          water.className = "w-full h-44 absolute bottom-0 left-0 transition-colors duration-1000 bg-fuchsia-600/40 animate-pulse";
+          indicatorBadge.innerText = "염기성 수용액(pH > 8.2) 지시약 핑크 변색!";
+        } else {
+          water.className = "w-full h-44 absolute bottom-0 left-0 transition-colors duration-1000 bg-cyan-500/20";
+          indicatorBadge.innerText = "반응 완료 (H₂ 기체 포화)";
+        }
+        indicatorBadge.classList.remove('hidden');
+
+        explanation.innerHTML = `<strong>[최종 결론]:</strong> 알칼리 금속은 물과 격렬히 반응하여 <span class="text-emerald-400">수소(H₂) 기체</span>를 발생시킵니다. 물은 금속 이온에 의해 염기성 용액인 수산화물(M⁺+OH⁻)로 변화하며 페놀프탈레인을 <span class="text-fuchsia-400 font-bold">붉은색</span>으로 변형시킵니다.`;
+      }
+      lucide.createIcons();
+    }
+
+    function resetReaction() {
+      labState = 'idle';
+      stopBubblesAndSmoke();
+      
+      const water = document.getElementById('beaker-water');
+      water.className = "w-full h-44 absolute bottom-0 left-0 transition-colors duration-1000 bg-cyan-500/20";
+
+      const indicatorBadge = document.getElementById('lab-indicator-badge');
+      indicatorBadge.classList.add('hidden');
+
+      const actionBtn = document.getElementById('lab-action-btn');
+      actionBtn.disabled = false;
+      actionBtn.className = "w-full bg-rose-600 hover:bg-rose-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-rose-500/20 transition flex items-center justify-center gap-2 text-sm";
+      actionBtn.innerHTML = `<i data-lucide="play" class="w-4.5 h-4.5"></i> 실험 시작하기`;
+      actionBtn.onclick = startLabReaction;
+
+      document.getElementById('animated-metal').classList.add('hidden');
+      document.getElementById('bubbles-container').innerHTML = '';
+      document.getElementById('smoke-container').innerHTML = '';
+
+      updateLabStatusUI();
+    }
+
+
+    // =========================================================================
+    // TAB 3: DIAGNOSTIC QUIZ LOGIC
+    // =========================================================================
+
+    function resetQuiz() {
+      currentQuizIndex = 0;
+      selectedOption = null;
+      isAnswerSubmitted = false;
+      quizScore = 0;
+      shuffledQuiz = [...quizQuestions].sort(() => Math.random() - 0.5);
+
+      document.getElementById('quiz-play-box').classList.remove('hidden');
+      document.getElementById('quiz-result-box').classList.add('hidden');
+      document.getElementById('quiz-explanation-box').classList.add('hidden');
+
+      updateQuizUI();
+    }
+
+    function updateQuizUI() {
+      if (shuffledQuiz.length === 0) return;
+
+      const currentQ = shuffledQuiz[currentQuizIndex];
+      
+      // 상단 프로그레스 텍스트 & 바 갱신
+      document.getElementById('quiz-progress-text').innerText = `${currentQuizIndex + 1} / ${shuffledQuiz.length} 문항`;
+      const percent = (currentQuizIndex / shuffledQuiz.length) * 100;
+      document.getElementById('quiz-progress-bar').style.width = `${percent}%`;
+
+      // 질문 및 옵션 배치
+      document.getElementById('quiz-question-text').innerText = `Q${currentQuizIndex + 1}. ${currentQ.question}`;
+      
+      const optionsContainer = document.getElementById('quiz-options-container');
+      optionsContainer.innerHTML = '';
+
+      currentQ.options.forEach((opt, idx) => {
+        let btnStyle = "bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700 hover:bg-slate-900/40";
+        let iconMarkup = '';
+
+        if (selectedOption === idx) {
+          btnStyle = "bg-indigo-950/40 border-indigo-500 text-indigo-200 ring-2 ring-indigo-500/20";
+        }
+
+        if (isAnswerSubmitted) {
+          const isCorrectOption = idx === currentQ.answer;
+          const isUserSelected = idx === selectedOption;
+
+          if (isCorrectOption) {
+            btnStyle = "bg-emerald-950/50 border-emerald-500 text-emerald-200 font-bold";
+            iconMarkup = '<i data-lucide="check" class="w-4 h-4 text-emerald-400 flex-shrink-0"></i>';
+          } else if (isUserSelected) {
+            btnStyle = "bg-rose-950/50 border-rose-500 text-rose-200 line-through";
+            iconMarkup = '<i data-lucide="x" class="w-4 h-4 text-rose-400 flex-shrink-0"></i>';
+          } else {
+            btnStyle = "bg-slate-950/40 border-slate-900 text-slate-600 cursor-not-allowed";
+          }
+        }
+
+        const button = document.createElement('button');
+        button.disabled = isAnswerSubmitted;
+        button.onclick = () => selectQuizOption(idx);
+        button.className = `w-full text-left p-3.5 rounded-xl border text-xs font-semibold flex items-center justify-between transition-all duration-200 ${btnStyle}`;
+        button.innerHTML = `
+          <span class="flex-1 pr-3">${opt}</span>
+          ${iconMarkup}
+        `;
+
+        optionsContainer.appendChild(button);
+      });
+
+      // 하단 트리거 액션 버튼 갱신
+      const actionBtn = document.getElementById('quiz-action-btn');
+      if (!isAnswerSubmitted) {
+        if (selectedOption !== null) {
+          actionBtn.disabled = false;
+          actionBtn.className = "w-full py-3 rounded-xl font-bold transition text-xs bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-500/10";
+        } else {
+          actionBtn.disabled = true;
+          actionBtn.className = "w-full py-3 rounded-xl font-bold transition text-xs bg-slate-800 text-slate-500 cursor-not-allowed";
+        }
+        actionBtn.innerHTML = "정답 제출하기";
+      } else {
+        actionBtn.disabled = false;
+        actionBtn.className = "w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-xl transition flex items-center justify-center gap-1 text-xs shadow-lg";
+        actionBtn.innerHTML = currentQuizIndex + 1 === shuffledQuiz.length 
+          ? `결과 확인하기 <i data-lucide="chevron-right" class="w-4 h-4"></i>` 
+          : `다음 문제 보기 <i data-lucide="chevron-right" class="w-4 h-4"></i>`;
+      }
+
+      // 설명 피드백 박스 갱신
+      const explanationBox = document.getElementById('quiz-explanation-box');
+      if (isAnswerSubmitted) {
+        document.getElementById('quiz-explanation-text').innerText = currentQ.explanation;
+        explanationBox.classList.remove('hidden');
+      } else {
+        explanationBox.classList.add('hidden');
+      }
+
+      lucide.createIcons();
+    }
+
+    function selectQuizOption(idx) {
+      if (isAnswerSubmitted) return;
+      selectedOption = idx;
+      updateQuizUI();
+    }
+
+    function handleQuizAction() {
+      if (!isAnswerSubmitted) {
+        // 채점 및 해설 공개
+        isAnswerSubmitted = true;
+        if (selectedOption === shuffledQuiz[currentQuizIndex].answer) {
+          quizScore += 1;
+        }
+        updateQuizUI();
+      } else {
+        // 다음 문항 이동 또는 완료 페이지
+        if (currentQuizIndex + 1 < shuffledQuiz.length) {
+          currentQuizIndex += 1;
+          selectedOption = null;
+          isAnswerSubmitted = false;
+          updateQuizUI();
+        } else {
+          finishQuiz();
+        }
+      }
+    }
+
+    function finishQuiz() {
+      document.getElementById('quiz-play-box').classList.add('hidden');
+      document.getElementById('quiz-result-box').classList.remove('hidden');
+
+      document.getElementById('quiz-score-display').innerText = `${quizScore} / ${shuffledQuiz.length}`;
+
+      let evalText = '';
+      if (quizScore === shuffledQuiz.length) {
+        evalText = "🎉 완벽해요! 완벽하게 주기율표를 마스터하셨습니다!";
+      } else if (quizScore >= 3) {
+        evalText = "👍 훌륭합니다! 조금 더 보완하면 만점도 가능합니다.";
+      } else {
+        evalText = "📚 교재 내용과 시뮬레이터 원자 모형을 다시 복습해 보실까요?";
+      }
+
+      document.getElementById('quiz-evaluation-text').innerText = evalText;
+    }
+  </script>
+</body>
+</html>
